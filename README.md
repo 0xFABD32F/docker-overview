@@ -2,8 +2,8 @@
 
 This repository contains tasks related to Docker workflows and configurations. Each directory represents a distinct task with a specific set of operations.
 
-![alt text](https://github.com/0xFABD32F/docker-overview/tree/master/screenshots/main.png)
-![alt text](https://github.com/0xFABD32F/docker-overview/tree/master/screenshots/leafet.png)
+<img width="1649" height="933" alt="main" src="https://github.com/user-attachments/assets/cdb5de6c-9d22-4b3c-a168-2cc1800708e4" />
+<img width="1897" height="950" alt="leafet" src="https://github.com/user-attachments/assets/9b625e10-7976-47c3-8139-7f1e8b31ba13" />
 
 ## Task 1: Basic Docker Configuration Without Persistence
 
