@@ -1,0 +1,13 @@
+{
+  "name": "lastfm-backend",
+  "version": "1.0.0",
+  "description": "Simple backend to fetch top music from Last.fm",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "axios": "^0.27.2",
+    "express": "^4.18.2"
+  }
+}

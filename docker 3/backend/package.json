@@ -1,0 +1,11 @@
+{
+  "name": "pems-backend",
+  "version": "1.0.0",
+  "main": "index.js",
+  "dependencies": {
+    "express": "^4.18.0",
+    "mongoose": "^8.0.0",
+    "csv-parse": "^5.5.0",
+    "cors": "^2.8.5"
+  }
+}

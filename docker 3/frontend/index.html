@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>PEMS-BAY Speed Map</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; background: #1a1a2e; color: #fff; }
+    h1 { text-align: center; padding: 16px; font-size: 1.4rem; }
+    #map { height: calc(100vh - 60px); width: 100%; }
+    #status { text-align: center; padding: 20px; color: #aaa; }
+
+    .legend {
+      background: rgba(0,0,0,0.75);
+      padding: 10px 14px;
+      border-radius: 8px;
+      line-height: 1.8;
+      color: #fff;
+    }
+    .legend b { display: block; margin-bottom: 4px; }
+    .legend-item { display: flex; align-items: center; gap: 8px; }
+    .legend-dot { width: 13px; height: 13px; border-radius: 50%; display: inline-block; }
+  </style>
+</head>
+<body>
+
+  <h1>🚦 PEMS-BAY Road Speed Map</h1>
+  <div id="status">Loading road data...</div>
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const status = document.getElementById('status');
+
+    // Center on Bay Area
+    const map = L.map("map").setView([37.4, -122.0], 10);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "© OpenStreetMap contributors"
+    }).addTo(map);
+
+    function getColor(speed) {
+      if (speed >= 60) return "#00e676"; // green  - free flow
+      if (speed >= 40) return "#ffeb3b"; // yellow - moderate
+      if (speed >= 20) return "#ff9800"; // orange - slow
+      return "#f44336";                  // red    - congested
+    }
+
+    function getLabel(speed) {
+      if (speed >= 60) return "Free flow";
+      if (speed >= 40) return "Moderate";
+      if (speed >= 20) return "Slow";
+      return "Congested";
+    }
+
+    function loadRoads() {
+      try {
+        const es = new EventSource("/api/sensors/averages");
+
+        es.onmessage = (event) => {
+          const data = JSON.parse(event.data);
+
+          if (data.error) {
+            status.innerHTML = `⚠ ${data.error}`;
+            es.close();
+            return;
+          }
+          if (!data.length) {
+            status.innerHTML = `⚠ No road data returned`;
+            es.close();
+            return;
+          }
+
+          status.style.display = "none";
+
+          data.forEach(road => {
+            if (!road.lat || !road.lng) return;
+
+            const color = getColor(road.avg_speed);
+
+            L.circleMarker([road.lat, road.lng], {
+              radius:      7,
+              fillColor:   color,
+              color:       "#fff",
+              weight:      1,
+              opacity:     1,
+              fillOpacity: 0.85
+            })
+            .bindPopup(`
+              <b>Sensor:</b> ${road.road_id}<br/>
+              <b>Avg Speed:</b> ${road.avg_speed} mph<br/>
+              <b>Condition:</b> ${getLabel(road.avg_speed)}
+            `)
+            .addTo(map);
+          });
+
+          // Close connection since data is only needed once
+          es.close();
+        };
+
+        es.onerror = (err) => {
+          console.error("EventSource error:", err);
+          status.innerHTML = `⚠ Connection lost or failed to load data`;
+          es.close();
+        };
+
+      } catch (err) {
+        status.innerHTML = `⚠ ${err.message}`;
+      }
+    }
+
+    // Legend
+    const legend = L.control({ position: "bottomright" });
+    legend.onAdd = () => {
+      const div = L.DomUtil.create("div", "legend");
+      div.innerHTML = `
+        <b>Speed (mph)</b>
+        <div class="legend-item"><span class="legend-dot" style="background:#00e676"></span> ≥ 60 Free flow</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#ffeb3b"></span> 40–59 Moderate</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#ff9800"></span> 20–39 Slow</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#f44336"></span> &lt; 20 Congested</div>
+      `;
+      return div;
+    };
+    legend.addTo(map);
+
+    loadRoads();
+  </script>
+</body>
+</html>

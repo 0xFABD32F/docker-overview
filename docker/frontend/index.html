@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Top Music of All Time</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0a08; --surface: #111110; --border: #222220;
+      --gold: #c9a84c; --gold-dim: #7a6230; --text: #e8e4d8;
+      --muted: #6b6760; --accent: #e05a2b;
+    }
+    body { background: var(--bg); color: var(--text); font-family: 'DM Mono', monospace; min-height: 100vh; overflow-x: hidden; }
+    body::before {
+      content: ''; position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 9999; opacity: 0.3;
+    }
+    header { padding: 4rem 2rem 2rem; text-align: center; border-bottom: 1px solid var(--border); position: relative; }
+    header::after { content: ''; position: absolute; bottom: -1px; left: 50%; transform: translateX(-50%); width: 80px; height: 2px; background: var(--gold); }
+    .eyebrow { font-size: 0.65rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--gold); margin-bottom: 1rem; }
+    h1 { font-family: 'Playfair Display', serif; font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 900; line-height: 1; letter-spacing: -0.02em; color: var(--text); }
+    h1 span { color: var(--gold); }
+    .subtitle { margin-top: 1rem; font-size: 0.7rem; color: var(--muted); letter-spacing: 0.15em; }
+    .powered-by { margin-top: 0.5rem; font-size: 0.6rem; color: var(--gold-dim); letter-spacing: 0.1em; }
+    .container { max-width: 860px; margin: 0 auto; padding: 3rem 1.5rem; }
+    #status { text-align: center; padding: 3rem; font-size: 0.75rem; color: var(--muted); letter-spacing: 0.1em; }
+    .spinner { display: inline-block; width: 18px; height: 18px; border: 2px solid var(--border); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.8s linear infinite; margin-right: 0.75rem; vertical-align: middle; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .track-list { list-style: none; }
+    .track-item {
+      display: grid;
+      grid-template-columns: 3rem 3rem 1fr auto;
+      align-items: center;
+      gap: 1.25rem;
+      padding: 1.1rem 1.25rem;
+      border: 1px solid transparent;
+      border-bottom-color: var(--border);
+      transition: border-color 0.2s, background 0.2s;
+      animation: fadeUp 0.4s ease both;
+    }
+    .track-item:hover { background: var(--surface); border-color: var(--border); border-radius: 4px; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    .rank { font-family: 'Playfair Display', serif; font-size: 1.5rem; font-weight: 900; color: var(--border); text-align: right; transition: color 0.2s; }
+    .track-item:hover .rank { color: var(--gold-dim); }
+    .rank.top3 { color: var(--gold-dim); }
+    .track-item:hover .rank.top3 { color: var(--gold); }
+    .track-thumb { width: 40px; height: 40px; border-radius: 3px; object-fit: cover; }
+    .track-thumb-placeholder { width: 40px; height: 40px; border-radius: 3px; background: var(--border); }
+    .track-info { overflow: hidden; }
+    .track-name { font-size: 0.85rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+    .track-artist { font-size: 0.7rem; color: var(--muted); margin-top: 0.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track-meta { text-align: right; flex-shrink: 0; }
+    .play-count { font-size: 0.65rem; color: var(--gold-dim); letter-spacing: 0.05em; }
+    .play-label { font-size: 0.55rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 0.15rem; }
+    .error-box { background: #1a0e0a; border: 1px solid var(--accent); border-radius: 4px; padding: 1.5rem; text-align: center; font-size: 0.75rem; color: var(--accent); }
+    footer { text-align: center; padding: 2rem; font-size: 0.6rem; color: var(--muted); border-top: 1px solid var(--border); letter-spacing: 0.1em; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">↯ Last.fm Charts</div>
+  <h1>Top Music <span>Charts</span></h1>
+  <p class="subtitle">The most-played tracks across the globe</p>
+  <p class="powered-by">Powered by Last.fm API · Served via NGINX + Node.js</p>
+</header>
+<div class="container">
+  <div id="status"><span class="spinner"></span> Fetching top tracks…</div>
+  <ul class="track-list" id="track-list"></ul>
+</div>
+<footer>Data sourced from Last.fm public API · Docker · NGINX · Node.js</footer>
+<script>
+  async function loadTracks() {
+    const status = document.getElementById("status");
+    const list = document.getElementById("track-list");
+    try {
+      // Matches Express route: GET /api/top
+      // Response shape from Last.fm: { track: [ {name, artist:{name}, playcount, image:[...]} ] }
+      const res = await fetch("/api/top");
+      const data = await res.json();
+
+      if (!res.ok || data.error) throw new Error(data.message || data.error || "API error");
+
+      const tracks = data.track || [];
+      if (!tracks.length) throw new Error("No tracks returned");
+
+      status.style.display = "none";
+      
+      if(!tracks){
+        console.log("No tracks");
+      }
+
+      tracks.forEach((track, i) => {
+        const plays = parseInt(track.playcount || 0).toLocaleString();
+        // Last.fm image array: [small, medium, large, extralarge] — index 2 = large (174px)
+        const imgUrl = track.image?.[2]?.["#text"] || "";
+
+        const li = document.createElement("li");
+        li.className = "track-item";
+        li.style.animationDelay = `${i * 40}ms`;
+        li.innerHTML = `
+          <div class="rank ${i < 3 ? 'top3' : ''}">${i + 1}</div>
+          ${imgUrl
+            ? `<img class="track-thumb" src="${imgUrl}" alt="${track.name}" loading="lazy"/>`
+            : `<div class="track-thumb-placeholder"></div>`}
+          <div class="track-info">
+            <div class="track-name">${track.name}</div>
+            <div class="track-artist">${track.artist?.name || "Unknown Artist"}</div>
+          </div>
+          <div class="track-meta">
+            <div class="play-count">${plays}</div>
+            <div class="play-label">plays</div>
+          </div>`;
+        list.appendChild(li);
+      });
+
+    } catch (err) {
+      status.innerHTML = `<div class="error-box">⚠ ${err.message}<br><br><small>Ensure LASTFM_API_KEY is set via -e flag when running the container</small></div>`;
+    }
+  }
+  loadTracks();
+</script>
+</body>
+</html>
